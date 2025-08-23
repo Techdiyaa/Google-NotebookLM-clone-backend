@@ -7,15 +7,15 @@ import google.generativeai as genai
 load_dotenv()
 
 INDEX_NAME = "pdf-embeddings"
-EMB_DIM = 768   # Gemini
+EMB_DIM = 768  
 
 pc = Pinecone(api_key=os.getenv("PINECONE_API_KEY"))
 
-# delete if it exists
+
 if INDEX_NAME in [i.name for i in pc.list_indexes()]:
     pc.delete_index(INDEX_NAME)
 
-# create new with correct dimension
+
 pc.create_index(
     name=INDEX_NAME,
     dimension=EMB_DIM,
@@ -38,18 +38,16 @@ def batched(iterable: Iterable[str], batch_size: int) -> Iterable[List[str]]:
 
 def embed_batch(texts: List[str]) -> List[List[float]]:
     """Get embeddings for a batch of texts using Gemini"""
-    if len(texts) == 1:
-        resp = genai.embed_content(
-            model="models/embedding-001",
-            content=texts[0]
-        )
-        return [resp["embedding"]]   # shape: (1, 768)
-    else:
-        resp = genai.embed_content(
-            model="models/embedding-001",
-            content=texts
-        )
-        return [e["embedding"] for e in resp["embeddings"]]
+    resp = genai.embed_content(
+        model="models/embedding-001",
+        content=texts if len(texts) > 1 else texts[0]
+    )
+
+    if isinstance(resp["embedding"][0], (int, float)):
+        return [resp["embedding"]]   
+
+    return resp["embedding"]
+
 
 def add_chunks_streaming(doc_id: str, items, batch_size: int = 32):
     """
@@ -63,10 +61,9 @@ def add_chunks_streaming(doc_id: str, items, batch_size: int = 32):
         nonlocal buffer_texts, buffer_meta, buffer_ids
         if not buffer_texts:
             return
-        # 1) Embed this batch
+        
         embs = embed_batch(buffer_texts)
 
-        # 2) Build Pinecone upsert payload
         upsert_batch = []
         for vec_id, e, meta in zip(buffer_ids, embs, buffer_meta):
             page = meta.get("page")
@@ -91,7 +88,7 @@ def add_chunks_streaming(doc_id: str, items, batch_size: int = 32):
 
         index.upsert(vectors=upsert_batch, namespace="pdfs")
 
-        # 3) Clear buffers
+        
         buffer_texts.clear()
         buffer_meta.clear()
         buffer_ids.clear()

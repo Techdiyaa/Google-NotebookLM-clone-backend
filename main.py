@@ -19,9 +19,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
 app.include_router(pdf_router)
 
 @app.get("/")
 def root():
     return {"status": "ok", "message": "NotebookLM Clone Backend running"}
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
