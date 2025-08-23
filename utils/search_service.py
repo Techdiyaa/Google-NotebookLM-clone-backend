@@ -32,9 +32,6 @@ async def perform_search_with_context(doc_id: str, query: str, top_k: int = 10):
 
     prompt = (
     "You are a helpful assistant."
-    "If the user's input is just a greeting (like hi, hello, hey), simply respond with a warm greeting "
-    "WITHOUT referring to sources.\n\n"
-    "Otherwise, answer ONLY using the provided sources. "
     "If the answer is not contained in the sources, say you don't have enough information.\n\n"
     f"Question: {query}\n\n"
     f"Sources:\n{context}"
